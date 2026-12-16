@@ -8,8 +8,6 @@
 | No. | Student Name | Roll Number | Responsibilities |
 | :-: | :--- | :--- | :--- |
 | 1 | **Yahya Qadeer Dar** | `[Enter Roll No.]` | Compiler front-end (Flex/Bison), dimensional algebra semantic analyzer, 3AC IR & optimizer, x86-64 codegen, Workbench UI & testing |
-| 2 | `[Optional Member 2]` | `[Roll No.]` | `[Optional]` |
-| 3 | `[Optional Member 3]` | `[Roll No.]` | `[Optional]` |
 
 ---
 
