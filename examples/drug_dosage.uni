@@ -1,0 +1,60 @@
+// ================================================================
+// Clinical IV Drug-Dosage Calculator (Zero-Error Medical Math)
+// Units: lb -> kg, mg/kg/hr * kg / (mg/mL) -> mL/hr, L -> mL
+// Swapping mass & volume units fails at compile time!
+// ================================================================
+
+struct Patient {
+    float<kg> weight;
+    float<mg/kg/hr> ordered_dose;
+};
+
+struct IVBag {
+    float<mg/mL> concentration;
+    float<mL> volume;
+};
+
+func float<mL/hr> compute_pump_rate(Patient p, IVBag bag) {
+    let mass_rate = p.ordered_dose * p.weight;     // Inferred: [L=0, M=1, T=-1] (mg/hr)
+    let flow_rate = mass_rate / bag.concentration; // Inferred: [L=3, M=0, T=-1] (mL/hr)
+    return flow_rate;
+}
+
+func void main() {
+    Patient patient;
+    patient.weight = 154.3235835<lb>;      // Auto-converted -> 70.0<kg>
+    patient.ordered_dose = 0.5<mg/kg/hr>;  // 0.5 mg per kg per hour
+
+    IVBag iv_bag;
+    iv_bag.concentration = 2.0<mg/mL>;     // 2.0 mg active drug per mL
+    iv_bag.volume = 0.5<L>;                // Auto-converted -> 500.0<mL>
+
+    let pump_rate = compute_pump_rate(patient, iv_bag); // 17.5<mL/hr>
+    float<mL/hr> max_safe_rate = 50.0<mL/hr>;
+    let is_safe = pump_rate <= max_safe_rate;
+
+    print(pump_rate);
+    print(is_safe);
+
+    // Simulate 12 hours of infusion in 30-minute steps
+    float<hr> dt = 30.0<min>;              // Auto-converted -> 0.5<hr>
+    float<hr> elapsed = 0.0<hr>;
+    float<mL> remaining_vol = iv_bag.volume;
+    float<mg> cumulative_drug = 0.0<mg>;
+
+    for (int step = 0; step <= 24; step = step + 1) {
+        emit_point(elapsed, cumulative_drug, remaining_vol);
+
+        let infused_vol = pump_rate * dt;                 // Inferred: float<mL>
+        let infused_mass = infused_vol * iv_bag.concentration; // Inferred: float<mg>
+
+        if (remaining_vol >= infused_vol) {
+            remaining_vol = remaining_vol - infused_vol;
+            cumulative_drug = cumulative_drug + infused_mass;
+        }
+        elapsed = elapsed + dt;
+    }
+
+    print(cumulative_drug);
+    print(remaining_vol);
+}

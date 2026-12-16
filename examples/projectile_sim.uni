@@ -1,0 +1,59 @@
+// ================================================================
+// Projectile & Rocket Trajectory Simulator (Mixed Units)
+// Demonstrates: km/hr -> m/s, min -> s, sqrt(m^2/s^2) -> m/s,
+//               round-trip km -> m -> km optimization, while loop
+// ================================================================
+
+struct RocketState {
+    float<m> range_x;
+    float<m> altitude_y;
+    float<m/s> vx;
+    float<m/s> vy;
+    float<s> elapsed;
+};
+
+func float<m/s> compute_speed(float<m/s> vx, float<m/s> vy) {
+    // Dimensional sqrt halves [L=2, M=0, T=-2] -> [L=1, M=0, T=-1] (m/s)
+    return sqrt((vx * vx) + (vy * vy));
+}
+
+func void main() {
+    float<m/s> launch_speed = 540.0<km/hr>;    // Auto-converted -> 150.0<m/s>
+    float<m/s^2> gravity = 9.81<m/s^2>;
+    float<s> max_time = 0.5<min>;              // Auto-converted -> 30.0<s>
+    float<s> dt = 0.5<s>;
+
+    // 45 degrees in dimensionless radians
+    float launch_angle = 0.7853981634;
+
+    RocketState rocket;
+    rocket.range_x = 0.0<m>;
+    rocket.altitude_y = 100.0<ft>;             // Auto-converted -> 30.48<m>
+    rocket.vx = launch_speed * cos(launch_angle);
+    rocket.vy = launch_speed * sin(launch_angle);
+    rocket.elapsed = 0.0<s>;
+
+    float<m> peak_altitude = rocket.altitude_y;
+
+    while (rocket.altitude_y >= 0.0<m> && rocket.elapsed <= max_time) {
+        let speed = compute_speed(rocket.vx, rocket.vy);
+
+        // Redundant unit conversion round-trip (eliminated by optimizer!)
+        float<km> alt_km = rocket.altitude_y;
+        float<m> alt_m = alt_km;
+
+        emit_point(rocket.elapsed, alt_m, speed);
+
+        if (alt_m > peak_altitude) {
+            peak_altitude = alt_m;
+        }
+
+        rocket.range_x = rocket.range_x + (rocket.vx * dt);
+        rocket.altitude_y = rocket.altitude_y + (rocket.vy * dt);
+        rocket.vy = rocket.vy - (gravity * dt);
+        rocket.elapsed = rocket.elapsed + dt;
+    }
+
+    print(peak_altitude);
+    print(rocket.range_x);
+}

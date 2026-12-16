@@ -1,0 +1,13 @@
+{
+  "name": "unilang-server",
+  "version": "1.0.0",
+  "description": "Backend API bridge for the UniLang Compiler & Engineering Simulation Workbench",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

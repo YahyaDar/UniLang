@@ -1,0 +1,39 @@
+// ================================================================
+// Mars Climate Orbiter (1999) — Compile-Time Bug Catch Demo
+// Standard C/C++ compiles raw floats silently ($125M mission loss).
+// UniLang blocks compilation with dimensional algebra errors!
+// ================================================================
+
+struct Thruster {
+    float<N> thrust;
+    float<s> burn_time;
+};
+
+struct Spacecraft {
+    float<kg> mass;
+    float<m> altitude;
+    float<m/s> velocity;
+};
+
+func float<N*s> compute_impulse(Thruster t) {
+    // BUG 1: Returning force [L=1, M=1, T=-2] instead of impulse [L=1, M=1, T=-1]
+    return t.thrust;
+}
+
+func void main() {
+    Spacecraft orbiter;
+    orbiter.mass = 338.0<kg>;
+    orbiter.altitude = 150.0<km>;
+    orbiter.velocity = 0.0<m/s>;
+
+    Thruster main_engine;
+    main_engine.thrust = 22.0<lbf>;
+    main_engine.burn_time = 10.0<s>;
+
+    // BUG 2: Adding length [L=1, M=0, T=0] and time [L=0, M=0, T=1]
+    let bad_telemetry = orbiter.altitude + main_engine.burn_time;
+
+    let impulse = compute_impulse(main_engine);
+    print(impulse);
+    print(bad_telemetry);
+}

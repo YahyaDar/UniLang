@@ -1,0 +1,54 @@
+// ================================================================
+// Mars Climate Orbiter (1999) — Unit-Safe UniLang Simulation
+// Automatic SI conversions: km -> m, lbf -> N
+// Zero runtime overhead: all units erased in x86-64 assembly
+// ================================================================
+
+struct Thruster {
+    float<N> thrust;
+    float<s> burn_time;
+};
+
+struct Spacecraft {
+    float<kg> mass;
+    float<m> altitude;
+    float<m/s> velocity;
+};
+
+func float<N*s> compute_impulse(Thruster t) {
+    return t.thrust * t.burn_time;
+}
+
+func void main() {
+    Spacecraft orbiter;
+    orbiter.mass = 338.0<kg>;
+    orbiter.altitude = 150.0<km>;       // Auto-converted: 150.0 * 1000.0 -> 150000.0<m>
+    orbiter.velocity = 0.0<m/s>;
+
+    Thruster main_engine;
+    main_engine.thrust = 22.0<lbf>;     // Auto-converted: 22.0 * 4.4482216 -> 97.860875<N>
+    main_engine.burn_time = 10.0<s>;
+
+    let impulse = compute_impulse(main_engine);     // Inferred: float<N*s>
+    let delta_v = impulse / orbiter.mass;           // Inferred: float<m/s>
+
+    // Round-trip conversion telemetry (eliminated by Phase 5 optimizer!)
+    float<km> alt_in_km = orbiter.altitude;
+    float<m> verified_alt = alt_in_km;
+    orbiter.altitude = verified_alt;
+
+    float<m>[20] altitude_log;
+    float<s> dt = 1.0<s>;
+
+    print(impulse);
+    print(delta_v);
+
+    for (int i = 0; i < 20; i = i + 1) {
+        orbiter.velocity = orbiter.velocity + delta_v;
+        orbiter.altitude = orbiter.altitude - (orbiter.velocity * dt);
+        altitude_log[i] = orbiter.altitude;
+        emit_point(i, orbiter.altitude, orbiter.velocity);
+    }
+
+    print(altitude_log[19]);
+}
